@@ -116,9 +116,6 @@ function opening(){
   // A reprise também termina com o cabeçalho no lugar, mesmo após rolagem.
   window.scrollTo({top:0,left:0,behavior:'instant'});
   play();
-  // Decodifica a foto principal enquanto o comboio passa, antes do fade.
-  const image=get('.slide:not([hidden]) .shot img');
-  if(image&&image.decode)image.decode().catch(()=>{})
  }
  function soundOnTap(e){
   if(!e.isTrusted||!video.muted||!film.open||signing()||leaving())return;
@@ -148,6 +145,109 @@ function opening(){
  enter();
  window.addEventListener('pageshow',e=>{if(e.persisted)enter()});
  window.addEventListener('hashchange',()=>{if(location.hash==='#filme'){forced=true;show()}});
+}
+
+function heroMotion(){
+ const bg=get('#comboio'),button=get('.loop-toggle'),first=get('.s0');
+ if(!bg||!button||!first)return;
+ const intro=get('video',film);
+ const clip=matchMedia('(max-width: 760px)').matches?bg.dataset.small:bg.dataset.large;
+ let inView=true,paused=quiet.matches||!!navigator.connection?.saveData;
+ let failed=false,fallback=null;
+ bg.muted=true;
+ // Reutiliza o mesmo MP4 fragmentado em uma linha do tempo contínua.
+ // O atributo loop também funciona em navegadores sem MediaSource.
+ function prepare(){
+  if(bg.hasAttribute('src'))return;
+  bg.preload='auto';
+  const Source=window.MediaSource||window.ManagedMediaSource;
+  const mime='video/mp4; codecs="avc1.640029"';
+  if(!Source?.isTypeSupported(mime)||location.protocol==='file:'){
+   bg.src=clip;return
+  }
+  const source=new Source(),url=URL.createObjectURL(source);
+  let buffer,bytes;
+  function native(){
+   if(bg.getAttribute('src')!==url)return;
+   bg.removeEventListener('timeupdate',fill);
+   URL.revokeObjectURL(url);
+   fallback=null;bg.src=clip;sync()
+  }
+  function fill(){
+   if(source.readyState!=='open'||buffer.updating||!bytes)return;
+   try{
+    const ranges=buffer.buffered,t=bg.currentTime;
+    const end=ranges.length?ranges.end(ranges.length-1):0;
+    if(end-t>6.5)return;
+    // Mantém somente algumas voltas em memória, inclusive em visitas longas.
+    if(ranges.length&&t-ranges.start(0)>14)buffer.remove(0,t-7);
+    else buffer.appendBuffer(bytes)
+   }catch{native()}
+  }
+  fallback=native;
+  source.addEventListener('sourceopen',async()=>{
+   URL.revokeObjectURL(url);
+   try{
+    buffer=source.addSourceBuffer(mime);
+    buffer.mode='sequence';
+    buffer.addEventListener('error',native);
+    buffer.addEventListener('updateend',fill);
+    const response=await fetch(clip);
+    if(!response.ok)throw Error();
+    bytes=await response.arrayBuffer();
+    bg.addEventListener('timeupdate',fill);
+    fill()
+   }catch{native()}
+  },{once:true});
+  bg.src=url
+ }
+ function controls(){
+  button.hidden=first.hidden||failed;
+  button.classList.toggle('paused',paused);
+  button.setAttribute('aria-label',paused?'Reproduzir vídeo de fundo':'Pausar vídeo de fundo')
+ }
+ function sync(){
+  controls();
+  const behindIntro=film.open&&!film.classList.contains('leaving');
+  if(failed||paused||document.hidden||first.hidden||!inView||behindIntro){
+   if(!bg.paused)bg.pause();
+   return
+  }
+  prepare();
+  if(bg.paused)bg.play()?.catch(error=>{
+   if(error.name==='AbortError')return;
+   if(error.name==='NotAllowedError')paused=true;
+   else if(fallback)return fallback();
+   else failed=true;
+   controls()
+  })
+ }
+ // Dá prioridade à abertura. A marca encobre a preparação do primeiro quadro.
+ function warmUp(){
+  if(intro.currentTime<5||paused||first.hidden||document.hidden)return;
+  intro.removeEventListener('timeupdate',warmUp);
+  prepare()
+ }
+ intro.addEventListener('timeupdate',warmUp);
+ button.addEventListener('click',()=>{paused=!paused;sync()});
+ bg.addEventListener('error',()=>{
+  if(fallback)return fallback();
+  failed=true;controls()
+ });
+ const observer=new MutationObserver(sync);
+ observer.observe(film,{attributes:true,attributeFilter:['class','open']});
+ observer.observe(first,{attributes:true,attributeFilter:['hidden']});
+ if('IntersectionObserver' in window){
+  new IntersectionObserver(([entry])=>{
+   inView=entry.isIntersecting;
+   sync()
+  }).observe(first)
+ }
+ document.addEventListener('visibilitychange',sync);
+ if(quiet.addEventListener)quiet.addEventListener('change',()=>{
+  paused=quiet.matches||!!navigator.connection?.saveData;sync()
+ });
+ sync()
 }
 
 function crossSection(){
@@ -278,7 +378,7 @@ function details(){
  }
  addEventListener('scroll',onScroll,{passive:true});
 }
-if(film)opening();
+if(film){opening();heroMotion()}
 if(get('#estrada'))crossSection();
 details();
 })();
