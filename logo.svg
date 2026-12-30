@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 158" role="img" aria-labelledby="title">
+<title id="title">CTC Pavimentação — reconstituição visual provisória</title>
+<g fill="none" stroke="#dfe2e4" stroke-width="8.4" stroke-linecap="butt" stroke-linejoin="round">
+  <g transform="translate(13 0) skewX(-9)">
+    <path d="M114 36 C96 10 65 4 40 18 C14 32 6 61 19 85 C31 111 63 122 92 107"/>
+    <path d="M102 40 C86 20 63 17 46 26 C26 37 20 59 30 79 C40 98 64 107 87 96"/>
+    <path d="M120 24 H219 M120 36 H219 M164 40 V102 M176 40 V102"/>
+    <path d="M324 36 C306 10 275 4 250 18 C224 32 216 61 229 85 C241 111 273 122 302 107"/>
+    <path d="M312 40 C296 20 273 17 256 26 C236 37 230 59 240 79 C250 98 274 107 297 96"/>
+  </g>
+</g>
+<g fill="#dfe2e4">
+ <path d="M0 105 Q89 133 198 108 Q137 134 26 124 Z"/>
+ <path d="M30 127 Q139 136 200 108 Q173 135 66 140 Z"/>
+ <path d="M69 143 Q167 131 202 108 Q182 135 109 153 Z"/>
+</g>
+<text x="175" y="145" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" font-style="italic" fill="#dfe2e4" textLength="153" lengthAdjust="spacingAndGlyphs">Pavimentação</text>
+</svg>
