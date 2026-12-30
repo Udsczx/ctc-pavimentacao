@@ -52,8 +52,9 @@ function opening(){
     }else film.classList.remove('docking')
    }else film.classList.add('leaving');
    body.classList.add('arrival');
-   // Salvaguarda se o navegador não entregar o evento final.
-   cleanup=setTimeout(done,1800)
+   // A animação encerra no evento. A margem evita cortar a trajetória
+   // se o navegador demorar a renderizar o primeiro quadro da página.
+   cleanup=setTimeout(done,film.classList.contains('docking')?4000:1800)
   }
   if(snap||quiet.matches)done()
  }
@@ -70,7 +71,7 @@ function opening(){
   cancelAnimationFrame(frame);
   film.classList.add('signing');
   // Com movimento reduzido não há animationend. Também cobre interrupções.
-  outro=setTimeout(()=>reveal(false,true),quiet.matches?840:1750)
+  outro=setTimeout(()=>reveal(false,true),quiet.matches?840:4000)
  }
  function fallback(){
   if(!film.open||signing()||leaving())return;
