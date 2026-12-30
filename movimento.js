@@ -8,29 +8,51 @@ const smooth=n=>{n=clamp(n);return n*n*(3-2*n)};
 function opening(){
  const video=get('video',film),portrait=matchMedia('(orientation: portrait)');
  const ready=()=>document.documentElement.classList.remove('pre-film');
- // A assinatura começa ainda sobre o plano em movimento. O site entra nos
- // últimos 740 ms do filme, sem esperar por "ended" nem congelar o vídeo.
- const cue=8.42,fadeAt=9.26;
+ // Mantém o desenho original da marca até o último quadro do comboio.
+ const cue=8.42,brand=get('.brand-film',film),logo=get('header .logo img');
  let run=0,frame=0,t=0,lastMotion=0,forced=false,outro=0,cleanup=0;
  const leaving=()=>film.classList.contains('leaving');
  const signing=()=>film.classList.contains('signing');
  function stopClock(){
   cancelAnimationFrame(frame);clearTimeout(outro);clearTimeout(cleanup);
  }
+ function positionLogo(){
+  // As duas marcas têm o mesmo traçado. A versão do filme tem margens
+  // extras no viewBox, enquanto logo.svg mede 336 x 158 sem as margens.
+  const target=logo.getBoundingClientRect(),scene=film.getBoundingClientRect();
+  const view=get('svg',brand).viewBox.baseVal,unit=target.width/336;
+  const width=parseFloat(getComputedStyle(brand).width);
+  if(!width||!unit||!target.height)return false;
+  const x=target.left+(view.x+view.width/2)*unit-scene.left-scene.width/2;
+  const y=target.top+(view.y+view.height/2)*unit-scene.top-scene.height/2;
+  brand.style.setProperty('--logo-x',x+'px');
+  brand.style.setProperty('--logo-y',y+'px');
+  brand.style.setProperty('--logo-scale',unit*view.width/width);
+  return true
+ }
  function done(){
   if(!film.open)return;
   run++;stopClock();
+  window.removeEventListener('resize',positionLogo);
+  window.removeEventListener('scroll',positionLogo);
   video.pause();film.close();
-  film.classList.remove('leaving','signing','playing','still');
+  film.classList.remove('leaving','signing','playing','still','docking');
   body.classList.remove('showing-film');
   if(forced&&location.hash==='#filme')history.replaceState(null,'',location.pathname+location.search)
  }
- function reveal(snap=false){
+ function reveal(snap=false,dock=false){
   if(!film.open)return;
   if(!leaving()){
-   stopClock();film.classList.add('leaving');
+   stopClock();
+   if(dock&&logo&&!quiet.matches&&!snap){
+    film.classList.add('leaving','docking');
+    if(positionLogo()){
+     window.addEventListener('resize',positionLogo);
+     window.addEventListener('scroll',positionLogo,{passive:true});
+    }else film.classList.remove('docking')
+   }else film.classList.add('leaving');
    body.classList.add('arrival');
-   // Apenas uma salvaguarda para navegadores que não entregam transitionend.
+   // Salvaguarda se o navegador não entregar o evento final.
    cleanup=setTimeout(done,1800)
   }
   if(snap||quiet.matches)done()
@@ -38,13 +60,17 @@ function opening(){
  film.addEventListener('transitionend',e=>{
   if(e.target===film&&e.propertyName==='opacity'&&leaving())done()
  });
+ brand.addEventListener('animationend',e=>{
+  if(e.target!==brand||!film.open)return;
+  if(e.animationName==='signature'&&signing()&&!leaving())reveal(false,true);
+  if(e.animationName==='encaixe'&&leaving())done()
+ });
  function sign(){
   if(!film.open||signing()||leaving())return;
   cancelAnimationFrame(frame);
   film.classList.add('signing');
-  // Se o último trecho demorar a carregar, a animação segue independente.
-  const remaining=fadeAt-Math.max(cue,t);
-  outro=setTimeout(()=>reveal(),1000*Math.max(.62,remaining))
+  // Com movimento reduzido não há animationend. Também cobre interrupções.
+  outro=setTimeout(()=>reveal(false,true),quiet.matches?840:1750)
  }
  function fallback(){
   if(!film.open||signing()||leaving())return;
@@ -85,7 +111,10 @@ function opening(){
   video.defaultMuted=false;video.muted=false;video.volume=1;
   if(video.currentTime>0)video.currentTime=0;
   body.classList.remove('arrival');body.classList.add('showing-film');
-  film.showModal();ready();play();
+  film.showModal();ready();
+  // A reprise também termina com o cabeçalho no lugar, mesmo após rolagem.
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  play();
   // Decodifica a foto principal enquanto o comboio passa, antes do fade.
   const image=get('.slide:not([hidden]) .shot img');
   if(image&&image.decode)image.decode().catch(()=>{})
@@ -112,7 +141,6 @@ function opening(){
  function enter(){
   forced=location.hash==='#filme';
   if(forced||!location.hash){
-   window.scrollTo({top:0,left:0,behavior:'instant'});
    show()
   }else{ready();body.classList.add('arrival')}
  }

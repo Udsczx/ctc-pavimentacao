@@ -7,20 +7,32 @@ html.pre-film body:before{content:'';position:fixed;inset:0;z-index:10000;backgr
 #film{box-sizing:border-box;padding:0;width:100vw;height:100vh;width:100dvw;height:100dvh;max-width:none;max-height:none;inset:0;margin:0;position:fixed;overflow:hidden;background:#070b10;color:#fff;border:0;border-radius:0;overscroll-behavior:none;touch-action:none;isolation:isolate}
 #film::backdrop{background:transparent}
 #film[open]{display:block}
-.vista,.vista video,.film-mask,#film:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.film-scene,.vista,.vista video,.film-mask,.film-scene:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .vista{background:#0b0f12 var(--film-cover) center/cover no-repeat}
 #film .vista video{display:block;max-width:none;max-height:none;object-fit:cover;object-position:50% 50%;border:0;border-radius:0;opacity:0;background:transparent}
 #film.playing .vista video{opacity:1}
 #film.still video{visibility:hidden}
 #film.still .vista{animation:fallback 1.95s var(--ease) forwards}
-#film:after{content:'';background:linear-gradient(0deg,#020307cc,transparent 23%,transparent 83%,#02030766)}
+.film-scene:after{content:'';background:linear-gradient(0deg,#020307cc,transparent 23%,transparent 83%,#02030766)}
 .film-mask{background:radial-gradient(ellipse at center,#01030ae8,#02050aa8 65%,#01040aaf);opacity:0}
 .brand-film{position:absolute;left:50%;top:50%;width:min(47vw,54vh,490px);transform:translate(-50%,-50%);opacity:0}
 .brand-film>svg{width:100%;height:auto;display:block;overflow:visible;aspect-ratio:350/171}
-#film.signing{will-change:opacity}
 #film.signing .film-mask{opacity:.87;transition:opacity .76s ease-in-out}
-#film.signing .brand-film{opacity:1}
-#film.leaving{opacity:0;transition:opacity .74s cubic-bezier(.38,0,.32,1);pointer-events:none}
+#film.signing .brand-film{opacity:1;will-change:transform}
+#film.leaving{pointer-events:none}
+#film.leaving:not(.docking),#film.docking .film-scene{opacity:0;transition:opacity .74s cubic-bezier(.38,0,.32,1)}
+/* Só o cenário dissolve. O SVG continua no primeiro plano até o encaixe. */
+#film.docking{background:transparent}
+/* Dá tempo de a marca passar pelo título antes de revelar a página. */
+#film.docking .film-scene{transition-delay:.34s}
+#film.docking ~ header .logo img{visibility:hidden}
+#film.signing.docking .brand-film{
+ animation:encaixe 1.12s cubic-bezier(.37,.04,.18,1) both;
+}
+@keyframes encaixe{
+ from{transform:translate(-50%,-50%) scale(1.024);filter:brightness(1)}
+ to{transform:translate(calc(-50% + var(--logo-x)),calc(-50% + var(--logo-y))) scale(var(--logo-scale));filter:brightness(1.12)}
+}
 /* Reposiciona a página sob o vídeo ainda opaco, sem salto na barra de rolagem. */
 body.home:has(#film.leaving[open]){overflow:visible}
 @keyframes fallback{to{transform:scale(1.16)}}
